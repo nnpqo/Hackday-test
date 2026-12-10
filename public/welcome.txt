@@ -1,0 +1,6 @@
+Fichero publico de vulndemo.
+
+Si puedes leer esto desde /download?file=welcome.txt, todo funciona.
+Prueba ahora:  /download?file=../../../../etc/hosts
+
+Nada de lo que hay en public/ es sensible. El resto del disco, si.
