@@ -244,6 +244,50 @@ avisos por las vulnerabilidades intencionadas. Es un buen cierre de charla
 (SAST + SCA sobre el mismo codigo), pero si la demo te molesta, desactivalo en
 Settings > Code security.
 
+## Propiedad del codigo y canal de seguridad (CODEOWNERS + SECURITY.md)
+
+- `.github/CODEOWNERS` — todo el repo es de `@nnpqo`, con reglas explicitas
+  para `.github/`, `.pre-commit-config.yaml`, `requirements.txt`, `app.py` y
+  `demo.sh`.
+- `SECURITY.md` — como reportar. GitHub lo publica en
+  `/security/policy` y muestra el boton **Report a vulnerability**.
+- **Private vulnerability reporting** activado en el repo, asi que los reportes
+  llegan como advisory privado, no como issue publico.
+
+Ajuste respecto a la plantilla del taller: no hay `package-lock.json` (no hay
+npm). Los equivalentes son `requirements.txt` y `.pre-commit-config.yaml`, que
+es donde de verdad se puede meter una dependencia mala.
+
+### Aviso importante: CODEOWNERS no se aplica solo
+
+`CODEOWNERS` **solo pide revision si la rama tiene activada la proteccion
+"Require review from Code Owners"**. Hoy `main` no tiene proteccion de rama, asi
+que el fichero es informativo: no bloquea nada, ni impide un push directo.
+
+Para que muerda, en Settings > Branches o via API:
+
+```bash
+gh api --method PUT repos/nnpqo/Hackday-test/branches/main/protection \
+  -F required_pull_request_reviews.require_code_owner_reviews=true \
+  -F required_pull_request_reviews.required_approving_review_count=1 \
+  -F enforce_admins=true \
+  -F required_status_checks.strict=true \
+  -F required_status_checks.contexts='[]' \
+  -F restrictions=null
+```
+
+Ojo: con `enforce_admins=true` tampoco tu puedes saltartelo. Y si quieres que
+ademas exija pasar `dependency-review`, anade su nombre de check a
+`required_status_checks.contexts` (`review`).
+
+### Verificar
+
+```bash
+gh api repos/nnpqo/Hackday-test/codeowners/errors     # {"errors":[]} = sintaxis OK
+gh api repos/nnpqo/Hackday-test/private-vulnerability-reporting   # {"enabled":true}
+curl -sL -o /dev/null -w '%{http_code}\n' https://github.com/nnpqo/Hackday-test/security/policy
+```
+
 ## Contrapunto: cómo se arregla
 
 Útil para cerrar la charla: cada VULN tiene un arreglo de una línea.
@@ -266,6 +310,8 @@ Settings > Code security.
 - `.github/dependabot.yml` — actualizaciones semanales (pip, github-actions, pre-commit).
 - `.github/workflows/dependency-review.yml` — gate de CVEs en cada PR.
 - `requirements.txt` — manifiesto vacio para que SCA tenga algo que vigilar.
+- `SECURITY.md` — politica de reporte de vulnerabilidades.
+- `.github/CODEOWNERS` — quien revisa que (informativo sin proteccion de rama).
 - `public/welcome.txt` — carnaza para el path traversal.
 - `README.md` — esto.
 - `vulndemo.db` — SQLite, se genera al arrancar (ignorado por git).
