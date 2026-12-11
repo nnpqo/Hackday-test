@@ -1,0 +1,22 @@
+# CODEOWNERS: quien debe revisar cada parte del repo.
+#
+# Reglas: gana el ULTIMO patron que coincide, asi que lo general va primero
+# y lo especifico despues.
+#
+# Aviso: esto solo pide revision si la rama tiene activada la proteccion
+# "Require review from Code Owners". Sin eso, el fichero es informativo.
+
+# Todo el repo.
+*                       @nnpqo
+
+# La configuracion de seguridad y CI. Es lo que mas conviene proteger: un PR
+# aqui puede debilitar los gates de secretos y dependencias.
+/.github/               @nnpqo
+
+# El hook de secretos y las dependencias declaradas.
+/.pre-commit-config.yaml  @nnpqo
+/requirements.txt         @nnpqo
+
+# La app y el guion de demo, por si alguien cambia los exploits.
+/app.py                 @nnpqo
+/demo.sh                @nnpqo
