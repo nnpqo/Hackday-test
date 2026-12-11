@@ -8,3 +8,6 @@
 #
 # No anadas dependencias aqui sin necesidad; para la demo, el PR de prueba
 # anade temporalmente "requests==2.19.0".
+
+# DEMO dependency-review: version vieja a proposito. NO fusionar.
+requests==2.19.0
