@@ -302,10 +302,35 @@ curl -sL -o /dev/null -w '%{http_code}\n' https://github.com/nnpqo/Hackday-test/
 - `hashlib.scrypt` / argon2 / bcrypt, y secretos fuera del repo.
 - Auth + token CSRF + `POST` en las acciones que mutan estado.
 
+## Reglas para asistentes de IA
+
+`CLAUDE.md` (normativo) y `.github/copilot-instructions.md` (resumen) fijan las
+reglas del repo: SQL parametrizado, cero secretos en el codigo, **no anadir
+dependencias sin preguntar**, no debilitar los gates y no "arreglar" las
+vulnerabilidades intencionadas de la demo.
+
+La regla de dependencias es la que mas se nota en la practica: el repo es
+stdlib-only a proposito, asi que un agente debe resolver con la libreria
+estandar o pedir permiso. Ver `tools/report.py` como ejemplo: tabla y color sin
+una sola dependencia.
+
+## Herramienta de terminal
+
+```bash
+python3 tools/report.py            # notas publicas
+python3 tools/report.py --private  # incluye las privadas
+```
+
+Lee `vulndemo.db` en **solo lectura** (`mode=ro`), con consultas literales, y
+sanea los caracteres de control del texto antes de pintarlo: una nota con
+secuencias ANSI guardadas no puede inyectar nada en tu terminal. Color solo si
+la salida es una TTY, y se apaga con `NO_COLOR`.
+
 ## Ficheros
 
 - `app.py` — la app entera (rutas, SQL, HTML).
 - `demo.sh` — lanza todos los exploits y enseña la prueba de cada uno.
+- `tools/report.py` — CLI de solo lectura para volcar las notas en una tabla.
 - `.pre-commit-config.yaml` — hook de gitleaks que bloquea secretos antes del commit.
 - `.github/dependabot.yml` — actualizaciones semanales (pip, github-actions, pre-commit).
 - `.github/workflows/dependency-review.yml` — gate de CVEs en cada PR.
