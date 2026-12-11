@@ -179,6 +179,71 @@ ejecutar `gitleaks dir .` o `gitleaks git` sobre el historial.
 
 Emergencia: `git commit --no-verify` se salta el hook. No lo uses por costumbre.
 
+## Vigilancia de dependencias (Dependabot + dependency-review)
+
+Este repo no usa npm: el codigo es Python de libreria estandar. Los ecosistemas
+reales aqui son **pip** (aunque hoy no haya dependencias), **github-actions** y
+**pre-commit** (el `rev` de gitleaks en `.pre-commit-config.yaml`).
+
+- `.github/dependabot.yml` — abre PRs semanales para los tres ecosistemas.
+- `.github/workflows/dependency-review.yml` — en cada PR, falla si una
+dependencia introducida o actualizada tiene CVEs de severidad `moderate` o
+superior.
+- `requirements.txt` — vacio a proposito. Existe porque sin manifiesto no hay
+nada que Dependabot ni dependency-review puedan revisar; el propio workflow
+seria decorativo.
+
+`fail-on-severity: moderate` es el umbral que pediste. Opciones utiles del
+action: `fail-on-scopes` (limitar a `runtime`), `allow-licenses`, y
+`comment-summary-in-pr: always` (requiere `pull-requests: write` en
+`permissions`).
+
+### Resultado de la prueba (ejecutada)
+
+PR [#1](https://github.com/nnpqo/Hackday-test/pull/1), rama
+`demo/dependency-review`, con `requests==2.19.0` anadido a `requirements.txt`.
+El job `review` fallo con `##[error]Dependency review detected vulnerable packages.`:
+
+```
+requirements.txt » requests@2.19.0 – Insufficiently Protected Credentials in Requests (high)
+  ↪ GHSA-x84v-xcm2-53pg / CVE-2018-18074
+requirements.txt » requests@2.19.0 – Unintended leak of Proxy-Authorization header (moderate)
+  ↪ GHSA-j8r2-6x86-q33q / CVE-2023-32681
+requirements.txt » requests@2.19.0 – Session does not verify requests after verify=False (moderate)
+  ↪ GHSA-9wx4-h78v-vm56 / CVE-2024-35195
+requirements.txt » requests@2.19.0 – .netrc credentials leak via malicious URLs (moderate)
+  ↪ GHSA-9hjg-9r4m-mvj7 / CVE-2024-47081
+requirements.txt » requests@2.19.0 – Insecure Temp File Reuse in extract_zipped_paths() (moderate)
+  ↪ GHSA-gc5v-m9x4-r6x2 / CVE-2026-25645
+```
+
+El PR se cerro sin fusionar. `main` nunca tuvo la dependencia vulnerable.
+
+### Repetir la prueba
+
+```bash
+git switch demo/dependency-review   # ya existe, con el pin vulnerable
+git push -u origin demo/dependency-review
+gh pr create --base main --head demo/dependency-review --title "DEMO dependency-review" --body "no fusionar"
+gh pr checks --watch                # review debe fallar
+gh pr close <n> --delete-branch     # cerrar sin fusionar y limpiar la rama
+```
+
+Para probar otro paquete, cambia la linea en `requirements.txt` (por ejemplo
+`urllib3==1.24.1` o `jinja2==2.10`) y repite.
+
+### Avisos
+
+- Dependency-review necesita el **grafo de dependencias**: activo por defecto en
+repos publicos; en privados exige GitHub Advanced Security.
+- Dependabot solo abre sus PRs contra la rama por defecto (`main`).
+- El token de `gh` necesita el scope `workflow` para tocar ficheros de
+`.github/workflows/`.
+- Este repo tiene **CodeQL** (default setup) activo: escaneara `app.py` y dara
+avisos por las vulnerabilidades intencionadas. Es un buen cierre de charla
+(SAST + SCA sobre el mismo codigo), pero si la demo te molesta, desactivalo en
+Settings > Code security.
+
 ## Contrapunto: cómo se arregla
 
 Útil para cerrar la charla: cada VULN tiene un arreglo de una línea.
@@ -198,6 +263,9 @@ Emergencia: `git commit --no-verify` se salta el hook. No lo uses por costumbre.
 - `app.py` — la app entera (rutas, SQL, HTML).
 - `demo.sh` — lanza todos los exploits y enseña la prueba de cada uno.
 - `.pre-commit-config.yaml` — hook de gitleaks que bloquea secretos antes del commit.
+- `.github/dependabot.yml` — actualizaciones semanales (pip, github-actions, pre-commit).
+- `.github/workflows/dependency-review.yml` — gate de CVEs en cada PR.
+- `requirements.txt` — manifiesto vacio para que SCA tenga algo que vigilar.
 - `public/welcome.txt` — carnaza para el path traversal.
 - `README.md` — esto.
 - `vulndemo.db` — SQLite, se genera al arrancar (ignorado por git).
