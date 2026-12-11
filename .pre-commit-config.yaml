@@ -1,0 +1,18 @@
+# Bloquea secretos antes de que entren en el historial de git.
+#
+# Nota sobre el hook: el id `gitleaks` de este repo usa `language: golang`,
+# asi que pre-commit lo compilaria y fallaria en una maquina sin Go.
+# `gitleaks-system` usa el binario instalado en el sistema (brew install gitleaks).
+#
+# rev: ultima estable comprobada el 2026-12-10. Si actualizas, cambia rev y
+# ejecuta `pre-commit autoupdate` o `pre-commit clean`.
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks-system
+        # El hook upstream `gitleaks-system` no trae pass_filenames: false
+        # (el `gitleaks` de Go si lo trae). Sin esto, pre-commit pasa los
+        # nombres de fichero como argumento posicional, gitleaks los trata
+        # como directorios, no escanea nada y devuelve 0: falso negativo.
+        pass_filenames: false

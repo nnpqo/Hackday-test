@@ -1,0 +1,10 @@
+# vulndemo no tiene dependencias externas: todo sale de la libreria estandar
+# de Python (http.server, sqlite3, hashlib, subprocess...), asi que no hay nada
+# que instalar para arrancarlo.
+#
+# El fichero existe igualmente porque Dependabot (ecosistema "pip") y
+# dependency-review necesitan un manifiesto que vigilar: sin el, no hay nada que
+# revisar en los PRs y el workflow no aporta nada.
+#
+# No anadas dependencias aqui sin necesidad; para la demo, el PR de prueba
+# anade temporalmente "requests==2.19.0".

@@ -1,0 +1,27 @@
+# Dependabot: PRs automaticos cuando una dependencia queda obsoleta o vulnerable.
+# Ajustado a este repo: no hay npm, el codigo es Python stdlib, los hooks de
+# pre-commit y las actions de GitHub son las unicas "dependencias" reales.
+#
+# Si un PR de Dependabot trae una version con CVEs, el workflow
+# .github/workflows/dependency-review.yml lo bloquea.
+version: 2
+updates:
+  # Dependencias Python (requirements.txt). Hoy esta vacio a proposito:
+  # vulndemo usa solo la libreria estandar, pero el manifiesto existe para que
+  # Dependabot y dependency-review tengan algo que vigilar en los PRs.
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+
+  # Actions de GitHub usadas en .github/workflows/.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+
+  # Los revs fijados en .pre-commit-config.yaml (gitleaks).
+  - package-ecosystem: "pre-commit"
+    directory: "/"
+    schedule:
+      interval: "weekly"

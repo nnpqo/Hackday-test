@@ -118,6 +118,67 @@ cambia el comando por cualquiera. Ese es el punto: el servidor obedece.
 Recorre los ocho exploits en orden e imprime la prueba de cada uno.
 Al final llama a `/reset`, así que puedes repetirlo cuantas veces quieras.
 
+## Bloqueo de secretos antes del commit (pre-commit + gitleaks)
+
+Requisitos en macOS:
+
+```bash
+brew install pre-commit gitleaks
+```
+
+El hook ya está instalado en este repo con `pre-commit install`. La configuración
+vive en `.pre-commit-config.yaml` y fija `gitleaks` en `v8.30.1`.
+
+Dos detalles que no son obvios:
+
+- Se usa el id **`gitleaks-system`**, no `gitleaks`: el hook `gitleaks` oficial
+tiene `language: golang` y pre-commit intentaría compilarlo, lo que falla en una
+máquina sin Go. `gitleaks-system` usa el binario de Homebrew.
+- Se añade **`pass_filenames: false`**. El hook `gitleaks-system` de upstream no
+lo trae, así que pre-commit le pasa los ficheros como argumento posicional;
+gitleaks los interpreta como directorios, no escanea nada y devuelve 0. Es un
+falso negativo: el hook dice "Passed" y el secreto entra.
+
+### Probar que bloquea (token inventado)
+
+```bash
+python3 - <<'EOF'
+import secrets, string
+t = "ghp_" + "".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(36))
+open("test_secret.txt", "w").write(f"GITHUB_TOKEN={t}\n")
+EOF
+git add test_secret.txt
+git commit -m 'demo: token falso'   # falla con RuleID: github-pat
+git restore --staged test_secret.txt && rm test_secret.txt
+```
+
+El token es inventado. **Nunca** pruebes con una clave real: si llega a un
+commit, hay que rotarla, y aunque la borres sigue en el historial. Los bots que
+escanean GitHub la encuentran en minutos.
+
+### Comandos útiles
+
+```bash
+pre-commit run gitleaks-system   # solo lo staged (lo que hace el hook)
+pre-commit run --all-files       # recorre los hooks; gitleaks sigue mirando el indice
+pre-commit clean                 # borra la cache si cambias de rev
+gitleaks dir .                   # escaneo completo del arbol de trabajo
+gitleaks git                     # historial completo
+pre-commit autoupdate            # sube el rev a la ultima version
+```
+
+`pre-commit run --all-files` no escanea el árbol con este hook, porque el entry
+usa `--staged`: para un barrido completo usa `gitleaks dir .`. En CI conviene
+ejecutar `gitleaks dir .` o `gitleaks git` sobre el historial.
+
+### Si un secreto entra de verdad
+
+1. Rótalo/revócalo primero. Ese es el arreglo real.
+2. Límpialo del historial (`git filter-repo` o BFG) y fuerza el push.
+3. Un commit nuevo que lo borre no sirve: el valor sigue en los objetos viejos.
+
+Emergencia: `git commit --no-verify` se salta el hook. No lo uses por costumbre.
+
 ## Contrapunto: cómo se arregla
 
 Útil para cerrar la charla: cada VULN tiene un arreglo de una línea.
@@ -136,6 +197,7 @@ Al final llama a `/reset`, así que puedes repetirlo cuantas veces quieras.
 
 - `app.py` — la app entera (rutas, SQL, HTML).
 - `demo.sh` — lanza todos los exploits y enseña la prueba de cada uno.
+- `.pre-commit-config.yaml` — hook de gitleaks que bloquea secretos antes del commit.
 - `public/welcome.txt` — carnaza para el path traversal.
 - `README.md` — esto.
 - `vulndemo.db` — SQLite, se genera al arrancar (ignorado por git).

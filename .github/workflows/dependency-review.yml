@@ -1,0 +1,23 @@
+# Revisa las dependencias que cambia cada PR y falla si alguna tiene
+# vulnerabilidades conocidas (GHSA/CVE).
+#
+# Notas:
+# - Necesita el grafo de dependencias activado. En repos publicos viene activo;
+#   en privados requiere GitHub Advanced Security.
+# - `contents: read` basta para leer el diff. Anade `pull-requests: write` si
+#   quieres que ademas publique el resumen como comentario en el PR.
+name: dependency-review
+
+on: [pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: moderate
